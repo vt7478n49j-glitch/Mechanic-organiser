@@ -1,6 +1,7 @@
 /* Three-way merging and conditional writes. No device-clock ordering is used to choose data. */
 (function(root){
  'use strict';
+ const FULL_CHECK_INTERVAL_MS=5*60*1000;
  const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
  function stable(x){if(x===undefined)return 'undefined';if(x===null||typeof x!=='object')return JSON.stringify(x);if(Array.isArray(x))return '['+x.map(stable).join(',')+']';return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';}
  const equal=(a,b)=>stable(a)===stable(b);
@@ -27,11 +28,11 @@
  }
  function useful(d){return ['jobs','customers','parts','invoices','quotes','inspections','suppliers'].some(k=>d[k]?.length)||!!(d.settings&&(d.settings.companyName||d.settings.companyLogo||d.settings.companyPhone||d.settings.companyEmail));}
  class Engine{
-   constructor(adapter){this.a=adapter;this.running=null;this.timer=null;this.retry=0;this.account='';this.base=null;this.conflicts=[];this.resolutionContext=null;this.lastVerified='';this.wantsRun=false;this.status='Saved on device';this.blocked=false;this.reviewing=false;this.lastDiagnostic=null;this.contention=0;}
+   constructor(adapter){this.a=adapter;this.running=null;this.timer=null;this.retry=0;this.account='';this.base=null;this.conflicts=[];this.resolutionContext=null;this.lastVerified='';this.wantsRun=false;this.status='Saved on device';this.blocked=false;this.reviewing=false;this.lastDiagnostic=null;this.contention=0;this.lastFullVerifiedAt=null;this.forceFull=false;}
    state(status,detail=''){this.status=status;this.a.status(status,detail);}
    schedule(delay=700){clearTimeout(this.timer);this.timer=setTimeout(()=>{this.timer=null;this.run();},delay);}
    changed(){this.retry=0;if(!this.blocked)this.state(this.a.saving?.()?'Saving on device…':this.a.online()?'Saved on device':'Offline — saved on device');this.schedule();}
-   async accountReady(){const uid=await this.a.account();if(uid!==this.account){const loaded=uid?await this.a.loadBase(uid):null;this.account=uid||'';this.base=loaded;this.conflicts=[];this.resolutionContext=null;this.lastVerified='';}return this.account;}
+   async accountReady(){const uid=await this.a.account();if(uid!==this.account){const loaded=uid?await this.a.loadBase(uid):null;this.account=uid||'';this.base=loaded;this.conflicts=[];this.resolutionContext=null;this.lastVerified='';this.lastFullVerifiedAt=null;}return this.account;}
    failure(e){
      if(e.name==='QuotaExceededError'||e.name==='SecurityError'||/quota|storage.{0,30}(full|unavailable|space)/i.test(e.message||'')){
        this.blocked=true;clearTimeout(this.timer);this.lastDiagnostic={...(this.lastDiagnostic||{}),code:'device-storage',errorName:e.name};this.state('Device storage full — sync paused',e.message);return false;
@@ -40,13 +41,31 @@
      this.state('Sync failed — retrying',e.message||String(e));this.retry=Math.min(this.retry+1,6);this.schedule(Math.min(60000,1000*2**this.retry));return false;
    }
    run(){if(this.blocked)return Promise.resolve(false);if(this.running){this.wantsRun=true;return this.running;}this.running=this.cycle().catch(e=>this.failure(e)).finally(()=>{this.running=null;if(this.wantsRun){this.wantsRun=false;if(!this.blocked)this.schedule(400);}});return this.running;}
-   retryNow(){this.blocked=false;this.contention=0;this.lastDiagnostic=null;return Promise.resolve(this.a.retry?.()).then(()=>this.run()).catch(e=>this.failure(e));}
+   retryNow(){this.forceFull=true;this.blocked=false;this.contention=0;this.lastDiagnostic=null;return Promise.resolve(this.a.retry?.()).then(()=>this.run()).catch(e=>this.failure(e));}
    async cycle(){
      if(this.a.ready)await this.a.ready();
      if(!this.a.online()){this.state('Offline — saved on device');return false;}
      if(!await this.accountReady()){this.state('Saved on device — not signed in');return false;}
      if(this.reviewing&&this.conflicts.length){this.state('Review changes','Your choices are open. Both copies are kept until you apply them.');return false;}
      const uid=this.account;
+     const forceFull=this.forceFull;
+     this.forceFull=false;
+     const elapsed=this.lastFullVerifiedAt===null?Infinity:Date.now()-this.lastFullVerifiedAt;
+     const baseAtCheck=this.base;
+     // Only an unchanged device with a recent, fully verified ancestor can skip the payload.
+     // Periodic full reads also catch changes from older writers that reused a revision.
+     if(!forceFull&&elapsed>=0&&elapsed<FULL_CHECK_INTERVAL_MS&&baseAtCheck?.revision&&
+       !this.conflicts.length&&!this.resolutionContext&&!this.a.saving?.()&&
+       this.a.readRevision&&equal(this.a.get(),baseAtCheck.data)){
+       this.state('Syncing…');
+       let revision=null;
+       try{revision=await this.a.readRevision();}catch(e){/* Fall through to the normal read and retry path. */}
+       if(!await this.stillAccount(uid))return false;
+       if(revision===baseAtCheck.revision&&this.base===baseAtCheck&&!this.forceFull&&
+         !this.a.saving?.()&&!this.conflicts.length&&!this.resolutionContext&&equal(this.a.get(),baseAtCheck.data)){
+         this.verified();return true;
+       }
+     }
      for(let attempt=0;attempt<5;attempt++){
        this.state('Syncing…');const row=await this.a.read();if(!await this.stillAccount(uid))return false;
        const local=copy(this.a.get()),remote=row?.data;
@@ -70,7 +89,7 @@
          // No write needed. Only install this exact merge if the local copy has not changed meanwhile.
          if(!equal(local,this.a.get()))continue;
          if(!equal(local,joined.data))await this.a.install(joined.data);
-         await this.remember(uid,joined.data,row.updated_at);this.verified();return true;
+         await this.remember(uid,joined.data,row.updated_at);this.verified(true);return true;
        }
        const answer=await this.a.write(joined.data,row?.updated_at||null,{exists:!!row});if(!await this.stillAccount(uid))return false;
        if(!answer.ok){
@@ -97,7 +116,7 @@
        if(!equal(local,joined.data))await this.a.install(joined.data);
        await this.remember(uid,joined.data,answer.revision);
        if(!equal(verified.data,joined.data))continue; // Preserve a later write; never force our snapshot back over it.
-       this.verified();return true;
+       this.verified(true);return true;
      }
      this.contention++;
      if(this.contention>=3){this.lastDiagnostic={...(this.lastDiagnostic||{}),code:'repeated-cloud-changes'};const e=new Error('The cloud copy kept changing during verification. Both copies are kept. Close the app on the other device, then tap Retry sync once.');e.name='SyncStalledError';throw e;}
@@ -105,7 +124,7 @@
    }
    async stillAccount(uid){return await this.a.account()===uid;}
    async remember(uid,data,revision){const value={data:copy(data),revision};await this.a.saveBase(uid,value);this.base=value;}
-   verified(){this.retry=0;this.contention=0;this.lastDiagnostic=null;this.lastVerified=new Date().toISOString();this.state('Synced',this.lastVerified);}
+   verified(full=false){if(full)this.lastFullVerifiedAt=Date.now();this.retry=0;this.contention=0;this.lastDiagnostic=null;this.lastVerified=new Date().toISOString();this.state('Synced',this.lastVerified);}
    async resolve(choices,options={}){
      if(!this.resolutionContext)return this.run();
      const c=this.resolutionContext,latest=copy(this.a.get());

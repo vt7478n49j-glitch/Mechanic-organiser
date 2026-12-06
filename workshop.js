@@ -1,7 +1,7 @@
 /* App presentation and the single sync scheduler. No navigation records are rewritten. */
 (()=>{
  'use strict';
- const APP_VERSION='44.11';
+ const APP_VERSION='44.12';
  // Configure native spelling tools as dynamic forms appear, without changing their values.
  function spellingField(el){
  if(!el||!['INPUT','TEXTAREA'].includes(el.tagName))return;
@@ -34,7 +34,7 @@
  window.mmUpdateSyncUI=refreshSyncUI;
  const engine=new MMSyncCore.Engine({
    online:()=>navigator.onLine,account:()=>transport.account(),ready:()=>MMSafeStorage.flush(),retry:()=>MMSafeStorage.retry(),saving:()=>MMSafeStorage.pending,loadBase:readBase,saveBase:async(uid,value)=>{await saveBase(uid,value);transport.acknowledged(value.revision);},
-   read:()=>transport.read(),write:(data,revision,meta)=>transport.write(data,revision,meta),get:()=>transport.get(),editing,
+   readRevision:()=>transport.readRevision(),read:()=>transport.read(),write:(data,revision,meta)=>transport.write(data,revision,meta),get:()=>transport.get(),editing,
    install:async data=>{await transport.install(data);if(!editing())render();},
    status:(status,detail)=>{syncState=status;syncDetail=status==='Synced'?MMDate.stamp(detail):detail;transport.status(status,syncDetail);refreshSyncUI();},
    conflicts:()=>refreshSyncUI()

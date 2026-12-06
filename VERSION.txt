@@ -1,2 +1,2 @@
-Mechanic Mate v44.11
-Finish jobs, record payment and share paid invoices from the job card.
+Mechanic Mate v44.12
+Idle sync checks the cloud revision before downloading unchanged workshop data.

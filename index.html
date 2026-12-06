@@ -2945,10 +2945,10 @@ window.cloudCancelRecoveryV4310=function(){
     if(window.mmUpdateSyncUI)window.mmUpdateSyncUI();
   }
 
-  async function cloudRow(){
+  async function cloudRow(columns='data,updated_at'){
     const uid = getUserId();
     if(!uid) return null;
-    const result = await supabaseRequest('/rest/v1/mechanic_mate_data?select=data,updated_at&user_id=eq.'+encodeURIComponent(uid),{
+    const result = await supabaseRequest('/rest/v1/mechanic_mate_data?select='+columns+'&user_id=eq.'+encodeURIComponent(uid),{
       method:'GET',cache:'no-store',
       headers:{'Accept':'application/json','Cache-Control':'no-cache'}
     });
@@ -2958,6 +2958,7 @@ window.cloudCancelRecoveryV4310=function(){
 
   window.mmCloudTransport={
     account:async function(){if(recoveryActiveV4310)return null;var s=await ensureSession();return s&&s.user&&s.user.id||null;},
+    readRevision:async function(){return (await cloudRow('updated_at'))?.updated_at??null;},
     read:async function(){var row=await cloudRow();if(row)row.data=normaliseDb(row.data||{});return row;},
     write:async function(data,revision,meta){
       var uid=getUserId();if(!uid)throw new Error('Sign in to Cloud Sync.');
