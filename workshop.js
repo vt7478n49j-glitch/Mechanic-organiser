@@ -233,4 +233,74 @@ const renderBase=window.render;
 window.render=function(...args){renderBase.apply(this,args);enhance()};
 menu.addEventListener('click',e=>{if(mode!=='classic'&&e.target.closest('button[data-label]')){more=false;menu.classList.remove('mmExpanded');const b=menu.querySelector('#mmMore');if(b){b.setAttribute('aria-expanded','false');b.lastChild.textContent='More'}window.scrollTo(0,0)}},true);
 enhance();
+
+
+ // Give the current job form access to the workshop's existing booking calendar.
+ const showModal=window.openModal;
+ const months=Array.from({length:12},(_,m)=>new Date(2024,m,1).toLocaleDateString('en-GB',{month:'long'}));
+ function attachBookingCalendar(){
+  const field=document.getElementById('jbooked');
+  if(!field||field.closest('.booking-date-wrap'))return;
+  const wrap=document.createElement('div'),hint=document.createElement('div');
+  wrap.className='booking-date-wrap mmBook';
+  field.before(wrap);wrap.append(field);wrap.after(hint);
+  const label=wrap.parentElement.querySelector('label');if(label)label.htmlFor=field.id;
+  hint.id='mmBookingHint';hint.className='muted';hint.setAttribute('aria-live','polite');
+  field.setAttribute('aria-describedby',hint.id);
+  function describe(){
+   const date=MMDate.iso(field.value);
+   hint.textContent=date?new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+  }
+  describe();field.addEventListener('input',describe);field.addEventListener('change',describe);
+  const trigger=button('',()=>window.openBookingDatePickerV36(),'primary');
+  trigger.id='mmBookButton';trigger.innerHTML=icon('Calendar');trigger.title='Choose booking date';
+  trigger.setAttribute('aria-label',trigger.title);trigger.setAttribute('aria-haspopup','dialog');
+  wrap.append(trigger);
+ }
+ window.openModal=function(...args){const result=showModal.apply(this,args);attachBookingCalendar();return result};
+ function refineCalendar(){
+  const overlay=document.getElementById('bookingPickerOverlay');
+  if(!overlay)return;
+  const bar=overlay.querySelector('.schedule-toolbar'),heading=bar.querySelector('.month-title');
+  const [name,year]=heading.textContent.trim().split(/\s+/),current=months.indexOf(name);
+  if(current<0)return;
+  const close=overlay.querySelector('.row button');close.textContent='Close';
+  const select=document.createElement('select');select.setAttribute('aria-label','Booking month');
+  months.forEach((month,i)=>select.add(new Option(month,String(i),false,i===current)));
+  select.onchange=()=>window.shiftBookingDatePickerV36(Number(select.value)-current);
+  const arrows=bar.querySelectorAll('button');
+  arrows[0].textContent='‹';arrows[1].textContent='›';
+  arrows[0].setAttribute('aria-label','Previous month');arrows[1].setAttribute('aria-label','Next month');
+  const years=document.createElement('select');years.setAttribute('aria-label','Booking year');
+  for(let y=Number(year)-5;y<=Number(year)+10;y++)years.add(new Option(String(y),String(y),false,y===Number(year)));
+  years.onchange=()=>window.shiftBookingDatePickerV36(12*(Number(years.value)-Number(year)));
+  heading.replaceWith(select,years);
+  for(const cell of overlay.querySelectorAll('.booking-picker-day')){
+   const raw=cell.getAttribute('onclick').match(/\d{4}-\d{2}-\d{2}/)?.[0];
+   if(!raw)continue;
+   const desc=new Date(raw+'T12:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',dateStyle:'full'});
+   cell.setAttribute('aria-label',[desc,...Array.from(cell.querySelectorAll('.booking-picker-job'),j=>j.textContent)].join(', '));
+   cell.setAttribute('aria-pressed',String(cell.classList.contains('selected')));
+  }
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Choose booking date');
+  overlay.onkeydown=e=>{
+   if(e.key==='Escape'){e.preventDefault();window.closeBookingDatePickerV36()}
+   if(e.key==='Tab'){
+    const items=overlay.querySelectorAll('button,select'),first=items[0],last=items[items.length-1];
+    if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+    if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+   }
+  };
+  select.focus({preventScroll:true});
+ }
+ for(const fn of ['openBookingDatePickerV36','shiftBookingDatePickerV36','bookingPickerTodayV36']){
+  const base=window[fn];window[fn]=function(...args){base.apply(this,args);refineCalendar()};
+ }
+ const hideCalendar=window.closeBookingDatePickerV36;
+ window.closeBookingDatePickerV36=function(){
+  hideCalendar();
+  document.getElementById('jbooked')?.dispatchEvent(new Event('change',{bubbles:true}));
+  document.getElementById('mmBookButton')?.focus({preventScroll:true});
+ };
+
 })();
