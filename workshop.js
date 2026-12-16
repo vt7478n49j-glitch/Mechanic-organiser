@@ -1,7 +1,7 @@
 /* App presentation and the single sync scheduler. No navigation records are rewritten. */
 (()=>{
  'use strict';
- const APP_VERSION='44.12';
+ const APP_VERSION='45.0';
  // Configure native spelling tools as dynamic forms appear, without changing their values.
  function spellingField(el){
  if(!el||!['INPUT','TEXTAREA'].includes(el.tagName))return;
@@ -59,4 +59,97 @@
  window.addEventListener('mm:storage-status',event=>{window.MMInspections?.refreshSaveStatus?.();if(event.detail.state==='error'){engine.failure(MMSafeStorage.lastError||Error('Saved data could not be written'));}else if(event.detail.state==='saved'&&engine.status==='Saving on device…'){engine.changed();}});
  setInterval(()=>{if(document.visibilityState==='visible')engine.schedule(0);},15000);
  render();engine.schedule(0);
+})();
+
+
+// V45 presentation preferences belong to this device only.
+;(()=>{
+'use strict';
+const root=document.documentElement,main=document.getElementById('app'),menu=document.getElementById('nav');
+const key='mm-interface-v45';
+let mode='dark', query='', lastPage='', more=false;
+try{mode=localStorage.getItem(key)||mode}catch{}
+const paths={
+Dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+Jobs:'M3 7h18v14H3z M8 7V4h8v3 M3 12h18 M10 12v3h4v-3',
+Quotes:'M5 3h14v18H5z M9 8h6 M9 12h4 M9 16h3',
+Customers:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a8 5 0 0 1 16 0v2',
+Vehicles:'M3 16v-5l3-6h12l3 6v6H3z M3 11h18 M6 14h2 M16 14h2 M5 17v3 M19 17v3',
+Parts:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 5l9 5',
+Suppliers:'M2 6h12v11H8 M4 17H2 M14 10h5l3 4v3h-2 M14 17h2 M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+Invoices:'M5 3h14v18l-4-2-3 2-3-2-4 2z M15 8c-3-3-6-1-5 3v2l-1 2h6 M8 11h5',
+Inspections:'M9 5H5v16h14V5h-4 M9 3h6v4H9z M8 14l3 3 5-6',
+Settings:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+More:'M4 12h1m6 0h1m6 0h1',Calendar:'M3 5h18v16H3z M7 3v4m10-4v4 M3 10h18 M8 15h2m4 0h2'};
+function icon(n){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'}
+function button(label,action,cls=''){
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.onclick=action;return b;
+}
+function prefs(){
+ const box=document.createElement('section');box.id='mmLooks';box.className='card';
+ box.innerHTML='<b>Appearance</b><p class="muted">Choose a layout for this device. Your workshop stays the same.</p><div class="actions"></div>';
+ for(const [id,label] of [['classic','Classic · V44'],['dark','Modern dark'],['light','Modern light']]){
+ const b=button(label,()=>{mode=id;try{localStorage.setItem(key,id)}catch{alert('This choice will last until you reload.')}render()},mode===id?'primary':'');
+ b.setAttribute('aria-pressed',String(id===mode));box.lastChild.append(b)}
+ main.prepend(box)
+}
+function jump(status){window.jobStatusFilter=status;query='';go('Jobs');window.scrollTo(0,0)}
+function dashboard(){
+ const finance=document.getElementById('financeInterval')?.closest('.card');
+ if(!finance)return;
+ finance.classList.add('mmFinance');
+ const title=document.createElement('div');title.className='mmHeading';
+ title.innerHTML='<div><small></small><h1>Workshop overview</h1></div>';
+ title.querySelector('small').textContent=db.settings.companyName||'Mechanic Mate';
+ title.append(button('Appearance',()=>{go('Settings');window.scrollTo(0,0)},'mmLooksLink'));
+ main.prepend(title);
+ const actions=main.querySelector(':scope > .actions');
+ if(actions){actions.classList.add('mmQuick');actions.append(button('Calendar',()=>jump('Booked')));title.after(actions)}
+ const counts=main.querySelector(':scope > .grid');
+ if(counts){
+ counts.classList.add('mmCounts');
+ const entries=[['Jobs',()=>jump('All')],['Customers',()=>go('Customers')],['Invoices',()=>jump('Ready to Invoice')],['Calendar',()=>jump('Booked')]];
+ [...counts.children].forEach((item,i)=>{if(!entries[i])return;const [name,fn]=entries[i],b=button('',fn,'card stat');b.innerHTML=icon(name)+'<span>'+item.innerHTML+'</span>';item.replaceWith(b)})
+ }
+ const open=db.invoices.filter(x=>!x.paid);
+ const today=db.jobs.filter(j=>j.status==='Booked'&&j.bookedFor===MMDate.today());
+ const strip=document.createElement('div');strip.className='mmStrip';
+ const metric=(label,value,fn)=>{const b=button('',fn);b.innerHTML='<span></span><strong></strong>';b.firstChild.textContent=label;b.lastChild.textContent=value;strip.append(b)};
+ metric('Booked today',today.length+' ›',()=>jump('Booked'));
+ metric('Unpaid · all dates',money(open.reduce((a,i)=>a+(Number(i.total)||0),0))+' ›',()=>go('Invoices'));
+ finance.after(strip);
+ if(today.length){
+ const agenda=document.createElement('section');agenda.className='card mmToday';agenda.innerHTML='<h2>Today’s bookings</h2>';
+ for(const j of today)agenda.append(button([j.reg,j.title,j.customer].filter(Boolean).join(' · ')||'Open job',()=>jobForm(j.id)));
+ strip.after(agenda)}
+}
+function searchJobs(){
+ const bar=main.querySelector('.job-filter-bar');if(!bar)return;
+ const input=document.createElement('input');input.type='search';input.placeholder='Search job, registration or customer';input.setAttribute('aria-label',input.placeholder);input.value=query;input.id='mmFind';
+ const result=document.createElement('div');result.className='muted';result.setAttribute('role','status');bar.before(input);bar.after(result);
+ const norm=v=>v.toLowerCase().replace(/\s/g,'');
+ const cards=[...main.querySelectorAll('.job-status-card')];
+ function filter(){query=input.value;let n=0;
+ for(const c of cards){const t=[c.querySelector('.row b'),c.querySelector('.muted')].map(x=>x?.textContent||'').join(' ');
+ c.hidden=!norm(t).includes(norm(query));if(!c.hidden)n++}
+ result.textContent=query?n+' matching '+(n===1?'job':'jobs')+' in this filter':''}
+ input.oninput=filter;filter()
+}
+function enhance(){
+ if(lastPage!==page){query='';more=false}lastPage=page;
+ const classic=mode==='classic';root.classList.toggle('mm45',!classic);root.classList.toggle('mmLight',mode==='light');
+ menu.querySelector('#mmMore')?.remove();
+ if(page==='Settings'&&!main.querySelector('#mmLooks'))prefs();
+ if(classic){menu.classList.remove('mmExpanded');return;}
+ for(const b of menu.querySelectorAll('button')){const sym=b.querySelector('.nav-symbol');if(sym&&paths[b.dataset.label])sym.innerHTML=icon(b.dataset.label)}
+ const extra=button('',()=>{more=!more;update()},'');extra.id='mmMore';
+ function update(){menu.classList.toggle('mmExpanded',more);extra.setAttribute('aria-expanded',String(more));extra.innerHTML=icon('More')+'<span>'+(more?'Less':'More')+'</span>'}
+ update();menu.append(extra);
+ if(page==='Dashboard')dashboard();
+ if(page==='Jobs')searchJobs();
+}
+const renderBase=window.render;
+window.render=function(...args){renderBase.apply(this,args);enhance()};
+menu.addEventListener('click',e=>{if(mode!=='classic'&&e.target.closest('button[data-label]')){more=false;menu.classList.remove('mmExpanded');const b=menu.querySelector('#mmMore');if(b){b.setAttribute('aria-expanded','false');b.lastChild.textContent='More'}window.scrollTo(0,0)}},true);
+enhance();
 })();

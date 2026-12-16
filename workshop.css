@@ -3,3 +3,95 @@ html{background:var(--bg)}body.workshop{display:grid;grid-template-columns:184px
 @media(max-width:700px){body.workshop{display:flex;flex-direction:column;align-items:stretch}.workshop #workshopBrand{padding:15px 16px 4px;border-right:0;font-size:18px}.workshop .topbar{padding:8px 16px 14px;gap:12px;min-height:0;justify-content:space-between}.workshop #workshopClock{text-align:left}.workshop #workshopTime{font-size:18px}.workshop #workshopDate{font-size:12px}.workshop #workshopSync{font-size:11px;max-width:175px;padding:7px 8px}.workshop .app-logo{width:34px;height:34px;margin:0}.workshop #nav{flex-direction:row;flex-wrap:wrap;gap:2px;padding:10px 8px;border:0;border-bottom:1px solid var(--line)}.workshop #nav button{font-size:12px;padding:9px 8px;gap:5px}.workshop #nav .nav-symbol{width:14px;font-size:14px}.workshop #app{padding:18px 14px 70px}.workshop h2{font-size:20px}.workshop .card{padding:14px}.workshop .actions button{padding:10px 12px}.workshop .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workshop .row{min-width:0}.workshop .job-status-card .actions .quick-status{width:auto;flex:1;min-width:130px}.workshop .inspection-toolbar button{font-size:12px}.workshop .two{grid-template-columns:1fr}.workshop #modal{padding-left:12px;padding-right:12px}.workshop .inspection-section>summary{font-size:14px}.workshop .inspection-progress{position:static}}
 @media(pointer:coarse){.workshop button,.workshop #nav button{min-height:44px}}
 @media print{body.workshop{display:block!important;max-width:none!important}.workshop #workshopBrand,.workshop #workshopClock,.workshop #workshopSync,.workshop #nav{display:none!important}.workshop #app{padding:0!important}.workshop #invoicePrintHost{display:block!important}}
+
+
+@media screen{
+html.mm45{--bg:#0b111c;--card:#141f2f;--card2:#20324a;--line:#2a3a50;--text:#f1f6ff;--muted:#a8bad2;--accent:#1466de;color-scheme:dark}
+html.mm45.mmLight{--bg:#eff4fa;--card:white;--card2:#e4edf9;--line:#ccd9eb;--text:#132943;--muted:#465e79;color-scheme:light}
+html.mm45,html.mm45 body.workshop{background:var(--bg)!important;color:var(--text)!important;font-family:system-ui,-apple-system,sans-serif}
+.mm45 body.workshop{grid-template-columns:210px minmax(0,1fr);max-width:1340px!important}
+.mm45 .workshop :is(#nav,#workshopBrand,.topbar,.card){background:var(--card)!important;color:var(--text)!important;border-color:var(--line)!important}
+.mm45 .workshop #workshopBrand{font-size:17px;letter-spacing:-.6px}
+.mm45 #workshopBrand>span:first-child{font-size:0}
+.mm45 #workshopBrand>span:first-child:after{content:'M';display:grid;place-items:center;background:linear-gradient(145deg,#429eff,#1454e4);width:32px;height:32px;border-radius:10px;color:white;font:italic 900 22px system-ui}
+.mm45 .workshop .card{border:1px solid var(--line)!important;border-radius:17px;box-shadow:0 3px 9px #00194208!important}
+.mm45 .workshop :is(.muted,label,.stat,#workshopDate){color:var(--muted)!important}
+.mm45 .workshop :is(h2,h3,.stat b){color:var(--text)!important}
+.mm45 .workshop :is(input,textarea,select){color:var(--text)!important;background:var(--bg)!important;border:1px solid var(--line)!important;max-width:100%;min-width:0;border-radius:10px}
+.mm45 .workshop button,.mm45 .workshop #nav button{background:var(--card2)!important;color:var(--text)!important;border:0!important;box-shadow:none!important;border-radius:11px;font-weight:600;min-height:42px}
+.mm45 .workshop button:hover{filter:brightness(1.1)}
+.mm45 .workshop :is(button,input,textarea,select):focus-visible{outline:3px solid #50a7ff;outline-offset:2px}
+.mm45 .workshop button.primary,.mm45 .workshop #nav button.on,.mm45 .workshop .job-filter-bar button.on{background:#1566db!important;color:white!important}
+.mm45 .workshop button.danger{background:#872b40!important;color:white!important}
+.mm45 .workshop #nav button:not(.on){background:transparent!important;color:var(--muted)!important}
+.mm45 #nav button svg{display:block;flex:none}.mm45 #nav .nav-symbol{width:auto}
+.mm45 #nav #mmMore{display:none}
+.mm45 .mmHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:16px}
+.mm45 .mmHeading small{font-size:11px;font-weight:750;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;overflow-wrap:anywhere}
+.mm45 h1{font-size:clamp(21px,3vw,30px);letter-spacing:-1px;line-height:1.2;margin:4px 0}
+.mm45 .mmLooksLink{font-size:12px;padding:8px}
+.mm45 .mmQuick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mm45 .workshop .mmQuick button{padding:10px 3px;font-size:14px}
+.mm45 .workshop .mmQuick button:not(:first-child){background:var(--card2)!important;color:var(--text)!important}
+.mm45 .workshop #app .mmFinance{background:radial-gradient(ellipse at 95% 0%,#298cfb 0%,transparent 65%),linear-gradient(125deg,#112950,#0c56bc)!important;color:white!important;padding:22px;border:0!important;display:flex;flex-direction:column}
+.mm45 #app .mmFinance :is(h2,.stat,.stat b,label,.muted){color:#fff!important}
+.mm45 #app .mmFinance .grid{order:1;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 16px}
+.mm45 #app .mmFinance .two{order:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mm45 #app .mmFinance p{order:3;font-size:12px;opacity:.86;line-height:1.5;margin-bottom:0}
+.mm45 #app .mmFinance .stat b{font-size:clamp(21px,4vw,34px);letter-spacing:-1px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mm45 #app .mmFinance select{background:#0b2c5b!important;color:white!important;border:1px solid #a8ceff70!important;font-size:14px}
+.mm45 .mmStrip,.mm45 .mmCounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mm45 .mmStrip button,.mm45 .workshop .mmCounts button.stat{display:flex;text-align:left;align-items:center;gap:10px;justify-content:space-between;padding:14px;margin:0;overflow-wrap:anywhere}
+.mm45 .mmStrip span{font-size:13px}
+.mm45 .workshop .mmCounts{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}
+.mm45 .workshop .mmCounts button.stat{justify-content:flex-start;font-size:12px;background:var(--card)!important}
+.mm45 .mmCounts svg{color:#438cff;flex:none}
+.mm45 .mmCounts b{display:block}
+.mm45 .mmToday button{display:block;width:100%;text-align:left;margin-top:6px}
+.mm45 .workshop #app .job-status-card{border-left:4px solid var(--job-colour)!important}
+.mm45 .workshop .job-status-pill{background:#101725!important}
+.mm45 #mmFind{margin:12px 0;font-size:16px}
+.mm45 .job-status-card[hidden]{display:none!important}
+.mm45 .workshop .job-filter-bar{display:flex;flex-wrap:wrap;gap:6px}
+.mm45 .workshop .job-filter-bar button{font-size:12px;padding:8px 11px;min-height:36px}
+.mm45 .workshop #modal{background:#0008!important}
+.mm45 .workshop #modal:empty{display:none!important}
+@media(max-width:960px){.mm45 .workshop .mmCounts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+.mm45 .workshop #workshopBrand{display:none}
+.mm45 .workshop .topbar{padding:12px;gap:8px;width:100%;min-width:0}
+.mm45 .workshop #workshopSync{max-width:45%}
+.mm45 .workshop #app{padding:16px 12px calc(110px + env(safe-area-inset-bottom));overflow-wrap:anywhere;width:100%}
+.mm45 .workshop #nav{position:fixed;inset:auto 0 0;z-index:18;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)!important;box-shadow:0 -6px 22px #0002;max-height:65vh;overflow:auto;width:100%}
+.mm45 .workshop #nav button,.mm45 .workshop #nav #mmMore{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font-size:10px;padding:7px 0;min-width:0;letter-spacing:-.3px}
+.mm45 .workshop #nav:not(.mmExpanded) button:not([data-label="Dashboard"],[data-label="Jobs"],[data-label="Customers"],[data-label="Invoices"],#mmMore){display:none}
+.mm45 .workshop #nav.mmExpanded{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mm45 .workshop #app .mmFinance{padding:16px}
+.mm45 .mmFinance .two>div{min-width:0}
+.mm45 .workshop .mmQuick{grid-template-columns:1fr 1fr}
+.mm45 .mmStrip button{align-items:start;flex-direction:column;gap:4px;font-size:16px}
+.mm45 .workshop .row{flex-wrap:wrap}
+.mm45 .workshop :is(input,textarea,select){font-size:16px}
+}}
+@media print{#mmLooks,.mmLooksLink{display:none!important}}
+
+@media screen{
+.mm45 .workshop :is(h1,b,strong){color:inherit!important}
+.mm45 .workshop .mmCounts .stat b{color:var(--text)!important}
+.mm45 .workshop #app .mmFinance .stat{background:transparent!important;box-shadow:none!important}
+.mm45 .workshop #app .mmFinance .stat b{color:white!important}
+.mm45 .workshop :is(.vehicle-card,.stat:not(.mmFinance *)){background:var(--card)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:none!important}
+.mm45 .workshop #app :is(.mmLooksLink,.mmQuick button:not(:first-child),.mmStrip button){background:var(--card2)!important;color:var(--text)!important}
+.mm45 .workshop #app .mmLooksLink{font-size:12px}
+.mm45 .workshop #app .mmQuick button{font-size:14px}
+.mm45 .workshop #app .mmStrip strong{color:var(--text)!important;font-size:17px}
+.mm45 .workshop #app .mmStrip span{color:var(--muted)!important}
+.mm45 .workshop .job-status-card .booked-date.past-booking{color:var(--muted)!important}
+.mm45 .workshop #app .mmFinance .two{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.mm45 .workshop #app .mmFinance .two select{padding-inline:7px;width:100%;font-size:14px}
+.mm45 .workshop #app .mmFinance label{font-size:12px}
+.mm45 .workshop .mmFinance .stat{padding:0}
+.mm45 .workshop #app .mmFinance h2{font-size:17px;margin-bottom:6px}
+.mm45 .workshop .mmQuick button{min-height:44px}
+@media(max-width:365px){.mm45 .workshop #app .mmFinance .two{grid-template-columns:1fr}}
+}

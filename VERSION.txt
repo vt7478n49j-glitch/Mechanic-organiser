@@ -1,2 +1,2 @@
-Mechanic Mate v44.12
-Idle sync checks the cloud revision before downloading unchanged workshop data.
+Mechanic Mate v45.0
+Modern dark and light layouts, job search, and Classic mode in Settings.
