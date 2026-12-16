@@ -4781,7 +4781,7 @@ window.cloudCancelRecoveryV4310=function(){
       var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),
           outside=d.getMonth()!==m,jobs=byDate[ds]||[];
       var titles=jobs.map(function(j){
-        return '<div class="booking-picker-job" title="'+esc(j.title||'Job')+'">'+esc(j.title||'Job')+'</div>';
+        return '<div class="booking-picker-job" '+mmCalendarTag(j)+'>'+esc(j.title||'Job')+'</div>';
       }).join('');
       cells.push(
         '<button type="button" class="booking-picker-day '+(outside?'outside ':'')+(ds===today?'today ':'')+(ds===selected?'selected':'')+
@@ -4795,7 +4795,7 @@ window.cloudCancelRecoveryV4310=function(){
         '<div class="booking-picker-card">'+
           '<div class="row wrap"><div><b>Select Booked Date</b><div class="muted">Existing booked jobs are shown by job title.</div></div><button type="button" onclick="closeBookingDatePickerV36()">✕</button></div>'+
           '<div class="schedule-toolbar"><button type="button" onclick="shiftBookingDatePickerV36(-1)">‹</button><div class="month-title">'+esc(title)+'</div><button type="button" onclick="shiftBookingDatePickerV36(1)">›</button></div>'+
-          '<div class="booking-picker-grid">'+
+          '' + mmCalendarKey() + '<div class="booking-picker-grid">'+
             ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){return '<div class="booking-picker-head">'+x+'</div>';}).join('')+
             cells.join('')+
           '</div>'+
@@ -4815,10 +4815,10 @@ window.cloudCancelRecoveryV4310=function(){
       if(day<1){out=true;cm=m-1;if(cm<0){cm=11;cy=y-1;}day=prevCount+day;}
       else if(day>count){out=true;day-=count;cm=m+1;if(cm>11){cm=0;cy=y+1;}}
       var ds=cy+'-'+String(cm+1).padStart(2,'0')+'-'+String(day).padStart(2,'0'),dayJobs=byDate[ds]||[];
-      cells.push('<div class="calendar-day '+(out?'outside ':'')+(ds===today?'today ':'')+(dayJobs.length?'has-jobs':'')+'"><div class="calendar-num">'+day+'</div>'+dayJobs.map(function(j){return '<button class="calendar-job" onclick="jobForm(\''+j.id+'\')">'+esc(j.title||'Job')+'</button>';}).join('')+'</div>');
+      cells.push('<div class="calendar-day '+(out?'outside ':'')+(ds===today?'today ':'')+(dayJobs.length?'has-jobs':'')+'"><div class="calendar-num">'+day+'</div>'+dayJobs.map(function(j){return '<button class="calendar-job" '+mmCalendarTag(j)+' onclick="jobForm(\''+j.id+'\')">'+esc(j.title||'Job')+'</button>';}).join('')+'</div>');
     }
     var title=first.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
-    return '<div class="card"><div class="row wrap"><div><b>Booked Jobs Calendar</b><div class="muted">Only jobs marked Booked appear here.</div></div><button onclick="jumpJobCalendarTodayV35()">Today</button></div><div class="schedule-toolbar"><button onclick="shiftJobCalendarV35(-1)">‹</button><div class="month-title">'+esc(title)+'</div><button onclick="shiftJobCalendarV35(1)">›</button></div><div class="calendar-grid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){return '<div class="calendar-head">'+x+'</div>';}).join('')+cells.join('')+'</div></div>';
+    return '<div class="card"><div class="row wrap"><div><b>Booked Jobs Calendar</b><div class="muted">Only jobs marked Booked appear here.</div></div><button onclick="jumpJobCalendarTodayV35()">Today</button></div><div class="schedule-toolbar"><button onclick="shiftJobCalendarV35(-1)">‹</button><div class="month-title">'+esc(title)+'</div><button onclick="shiftJobCalendarV35(1)">›</button></div>' + mmCalendarKey() + '<div class="calendar-grid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){return '<div class="calendar-head">'+x+'</div>';}).join('')+cells.join('')+'</div></div>';
   }
 
   function bookedAgendaV35(){
@@ -5065,10 +5065,11 @@ window.cloudCancelRecoveryV4310=function(){
       var lines=(typeof jobPartLines==='function')?jobPartLines(j):[];
       linked='<div class="card"><div class="row"><b>Linked parts</b><button class="primary" onclick="jobPartsMenu(\''+id+'\')">＋ Add / Select Parts</button></div>'+(lines.map(function(x){return '<div class="partline row"><span>'+esc(x.name)+' × '+x.qty+'</span><span>'+money(x.total)+'</span></div>';}).join('')||'<div class="muted">No parts linked.</div>')+'</div>';
     }
-    var inspection=inspectionRowsV41(j);
+    var inspection=MMInspections.jobPanel(j);
     openModal(id?'Edit Job':'New Job',
       '<label>Job title</label><input id="jt" value="'+esc(j.title||'')+'">'+
       '<label>Job type</label><select id="jtype" onchange="toggleJobTypeV41()"><option>Repair / Service</option><option>Diagnostics</option><option>Pre-purchase inspection</option><option>Health check</option><option>Other</option></select>'+
+      '<div id="inspectionV41" style="display:none">'+inspection+'</div>'+
       '<label>Customer</label><select id="jcsel" onchange="fillJobCustomer(this.value)">'+customerOptions(j.customer||'')+'</select>'+
       '<label>Customer name</label><input id="jcmanual" value="'+esc(j.customer||'')+'"><label>Registration</label><input id="jr" value="'+esc(j.reg||'')+'">'+
       '<div class="vehicle-grid"><div><label>Make</label><input id="jmake" value="'+esc(j.make||'')+'"></div><div><label>Model</label><input id="jmodel" value="'+esc(j.model||'')+'"></div></div>'+
@@ -5079,7 +5080,6 @@ window.cloudCancelRecoveryV4310=function(){
       '<label>Time spent (hours)</label><input id="jh" type="number" step="0.25" value="'+Number(j.hours||0)+'"><label>Location</label><input id="jl" value="'+esc(j.location||'')+'">'+
       '<label>General comments / work carried out</label><textarea id="jn">'+esc(j.notes||'')+'</textarea>'+
       '<div id="diagnosticV41" class="card" style="display:none"><b>Diagnostic outcome</b><label>Outcome</label><select id="jdiagOutcome"><option>Fault found</option><option>Further diagnostics required</option><option>No fault found at time of test</option><option>Repair / parts recommended</option></select><label>Findings / comments</label><textarea id="jfindings">'+esc(j.findings||'')+'</textarea><label>Recommended parts / further work</label><textarea id="jrecommend">'+esc(j.recommendations||'')+'</textarea></div>'+
-      '<div id="inspectionV41" style="display:none"><div class="row"><b>Inspection checklist</b><button type="button" onclick="addInspectionItemV41()">＋ Add item</button></div><div id="inspectionRowsV41">'+inspection+'</div></div>'+
       '<label for="jpartsStatus">Parts status</label><select id="jpartsStatus">'+jobPartsStatuses.map(function(status){
         return '<option value="'+status+'" '+(status===(j.partsStatus||'')?'selected':'')+'>'+(status||'Not tracked')+'</option>';
       }).join('')+'</select>'+
@@ -5091,6 +5091,15 @@ window.cloudCancelRecoveryV4310=function(){
     var diagEl=document.getElementById('jdiagOutcome');if(j.diagOutcome&&diagEl)diagEl.value=j.diagOutcome;
     Array.from(document.querySelectorAll('.v41-inspection-row')).forEach(function(r,i){var x=(j.inspectionItems||[])[i];if(x)r.querySelector('.insp-status').value=x.status||'Not checked';});
     toggleJobTypeV41();
+    const start=document.getElementById('mmJobInspection');
+    if(start)start.onclick=async function(){
+      if(start.disabled)return;
+      start.disabled=true;
+      try{
+        const savedId=await window.saveJob(id||'');
+        if(savedId)MMInspections.openForJob(savedId);
+      }catch(error){alert(error.message)}finally{start.disabled=false}
+    };
   };
 
   saveJob=async function(id){
@@ -5124,12 +5133,12 @@ window.cloudCancelRecoveryV4310=function(){
         return;
       }
     }
-    var x={...old,id:jobId,title:val('jt'),jobType:val('jtype')||'Repair / Service',customer:val('jcmanual'),reg:val('jr'),make:val('jmake'),model:val('jmodel'),engineSize:val('jengine'),mileage:mileage===''?null:Number(mileage),partsStatus:val('jpartsStatus'),partsOrderNote:val('jpartsOrderNote').trim(),date:createdIso,bookedFor:booked,status:val('js')||'Pending',location:val('jl'),notes:val('jn'),hours:Number(val('jh')||0),partIds:old.partIds||[],partQuantities:old.partQuantities||{},photos:(old.photos||[]).concat(prepared),diagOutcome:val('jdiagOutcome'),findings:val('jfindings'),recommendations:val('jrecommend'),inspectionItems:items};
+    var x={...old,id:jobId,title:val('jt'),jobType:val('jtype')||'Repair / Service',customer:val('jcmanual'),reg:val('jr'),make:val('jmake'),model:val('jmodel'),engineSize:val('jengine'),mileage:mileage===''?null:Number(mileage),partsStatus:val('jpartsStatus'),partsOrderNote:val('jpartsOrderNote').trim(),date:createdIso,bookedFor:booked,status:val('js')||'Pending',location:val('jl'),notes:val('jn'),hours:Number(val('jh')||0),partIds:old.partIds||[],partQuantities:old.partQuantities||{},photos:(old.photos||[]).concat(prepared),diagOutcome:val('jdiagOutcome'),findings:val('jfindings'),recommendations:val('jrecommend'),inspectionItems:old.inspectionItems||[]};
     var i=db.jobs.findIndex(function(y){return y.id===x.id;});if(i<0)db.jobs.push(x);else db.jobs[i]=x;
     try{
       save();
       if(window.v41PendingPhotos){delete window.v41PendingPhotos[id||'new'];}
-      closeM();render();
+      closeM();render();return jobId;
 
     }catch(e){
       console.error(e);

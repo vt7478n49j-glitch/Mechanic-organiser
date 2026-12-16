@@ -304,3 +304,13 @@ enhance();
  };
 
 })();
+
+
+;(()=>{
+ const kinds=new Map([['Repair / Service','repair'],['Diagnostics','diagnostic'],['Pre-purchase inspection','inspection'],['Health check','health'],['Other','other']]);
+ window.mmCalendarTag=j=>{
+  const name=j.jobType||'Repair / Service',text=esc(name+' · '+(j.title||'Job'));
+  return 'data-kind="'+(kinds.get(name)||'other')+'" title="'+text+'" aria-label="'+text+'"';
+ };
+ window.mmCalendarKey=()=>'<div class="mmKey" aria-label="Job colours">'+Array.from(kinds,([label,key])=>'<span data-kind="'+key+'">'+label+'</span>').join('')+'</div>';
+})();
