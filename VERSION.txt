@@ -1,2 +1,2 @@
-Mechanic Mate v45.0
-Modern dark and light layouts, job search, and Classic mode in Settings.
+Mechanic Mate v45.1
+Keep the workshop header below the iPhone status bar in Modern and Classic layouts.
