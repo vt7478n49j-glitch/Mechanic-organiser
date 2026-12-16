@@ -135,6 +135,84 @@ function searchJobs(){
  result.textContent=query?n+' matching '+(n===1?'job':'jobs')+' in this filter':''}
  input.oninput=filter;filter()
 }
+
+function vehicleDirectory(){
+ const input=main.querySelector('#vehicleReg');
+ if(!input)return;
+ const form=input.form,selected=registrationKey(input.value),cars=new Map();
+ const jobsById=new Map(db.jobs.map(j=>[j.id,j]));
+ function record(v,name,type,item){
+  const id=registrationKey(v?.reg);
+  if(!id)return;
+  if(!cars.has(id))cars.set(id,{reg:String(v.reg).trim().toUpperCase(),names:new Set(),model:'',jobs:0,invoices:0,extra:[]});
+  const car=cars.get(id);
+  if(name)car.names.add(String(name).trim());
+  if(!car.model)car.model=[v.make,v.model].filter(Boolean).join(' ')||(typeof v.vehicle==='string'?v.vehicle:'');
+  if(type==='jobs'||type==='invoices')car[type]++;
+  if(item)car.extra.push({type,item});
+ }
+ for(const c of db.customers)record(c,c.name);
+ for(const j of db.jobs)record(j,j.customer,'jobs');
+ for(const i of db.invoices)record(i.vehicle?.reg?i.vehicle:i.deletedJobSnapshot?.reg?i.deletedJobSnapshot:jobsById.get(i.jobId),i.customer,'invoices');
+ for(const q of db.quotes)record(q,q.customer,'Quote',q);
+ for(const x of db.inspections||[])record(x,db.customers.find(c=>c.id===x.customerId)?.name,'Inspection',x);
+ const list=[...cars.values()].sort((a,b)=>registrationKey(a.reg).localeCompare(registrationKey(b.reg),'en-GB',{numeric:true}));
+ const title=main.querySelector('h2'),directory=document.createElement('section');
+ const all=()=>{showVehicleHistory('');window.scrollTo(0,0)};
+ const open=car=>{showVehicleHistory(car.reg);window.scrollTo(0,0)};
+ const detail=selected&&cars.get(selected);
+ const extra=document.createElement('section');
+ const history=[...main.children].filter(n=>n!==form&&n!==title);
+ if(selected){
+  const back=button('‹ All vehicles',all,'mmBackCars');
+  form.before(back);history.push(back);
+  if(detail){
+   const summary=document.createElement('p');summary.className='muted';
+   summary.textContent=[detail.model,...detail.names].filter(Boolean).join(' · ');
+   form.after(summary);history.push(summary);
+   const empty=main.querySelector('.empty');
+   if(empty){empty.textContent='No jobs or invoices recorded yet.';summary.before(Object.assign(document.createElement('h2'),{textContent:detail.reg}));history.push(summary.previousElementSibling)}
+   for(const {type,item} of detail.extra){
+    const row=document.createElement('div');row.className='card row wrap';
+    const label=document.createElement('b');label.textContent=[type,item.number,item.title,MMDate.format(item.date||'')].filter(Boolean).join(' · ');row.append(label);
+    if(type==='Quote'){const b=button('Open quote',()=>viewQuote(item.id,b));row.append(b)}
+    else row.append(button('View inspections',()=>go('Inspections')));
+    extra.append(row)
+   }
+   main.append(extra);history.push(extra)
+  }
+ }else for(const n of history)n.remove();
+ form.querySelector('datalist')?.remove();input.removeAttribute('list');input.type='search';input.required=false;
+ input.placeholder='Registration, make, model or customer';
+ form.querySelector('label').textContent='Search vehicles';
+ form.querySelector('button').remove();
+ form.after(directory);directory.className='mmCars';
+ const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+ const rows=list.map(car=>{
+  const row=button('',()=>open(car),'mmCar');
+  const plate=document.createElement('b');plate.textContent=car.reg;
+  const info=document.createElement('span'),name=document.createElement('strong'),meta=document.createElement('small');
+  name.textContent=car.model||[...car.names][0]||'Vehicle';
+  meta.textContent=[...(car.model?car.names:[]),plural(car.jobs,'job'),plural(car.invoices,'invoice')].join(' · ');
+  info.append(name,meta);row.append(plate,info,document.createTextNode('›'));
+  return {car,row,match:registrationKey([car.reg,car.model,...car.names].join(' '))}
+ });
+ let found=[];
+ function filter(){
+  title.textContent='Vehicles';
+  for(const n of history)n.style.display='none';
+  const term=registrationKey(input.value);
+  found=rows.filter(x=>x.match.includes(term));
+  const count=document.createElement('p');count.className='muted';count.setAttribute('role','status');
+  count.textContent=found.length?plural(found.length,'vehicle'):(term?'No matching vehicles.':'No saved vehicles yet.');
+  directory.replaceChildren(count,...found.map(x=>x.row));
+  if(term)directory.append(button('Show all vehicles',()=>{input.value='';filter()}))
+ }
+ input.oninput=filter;
+ form.onsubmit=e=>{e.preventDefault();const term=registrationKey(input.value);if(!term)return filter();const exact=cars.get(term);if(exact)open(exact);else if(found.length===1)open(found[0].car);else filter()};
+ if(!selected)filter();
+}
+
 function enhance(){
  if(lastPage!==page){query='';more=false}lastPage=page;
  const classic=mode==='classic';root.classList.toggle('mm45',!classic);root.classList.toggle('mmLight',mode==='light');
@@ -147,6 +225,9 @@ function enhance(){
  update();menu.append(extra);
  if(page==='Dashboard')dashboard();
  if(page==='Jobs')searchJobs();
+ const carsButton=menu.querySelector('[data-label="Vehicles"]');
+ if(carsButton)carsButton.onclick=()=>showVehicleHistory('');
+ if(page==='Vehicles')vehicleDirectory();
 }
 const renderBase=window.render;
 window.render=function(...args){renderBase.apply(this,args);enhance()};

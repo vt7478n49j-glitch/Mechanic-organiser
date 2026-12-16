@@ -95,3 +95,19 @@ html.mm45,html.mm45 body.workshop{background:var(--bg)!important;color:var(--tex
 .mm45 .workshop .mmQuick button{min-height:44px}
 @media(max-width:365px){.mm45 .workshop #app .mmFinance .two{grid-template-columns:1fr}}
 }
+
+
+@media screen{
+html.mm45 .workshop #app .mmCars .mmCar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:15px;align-items:center;width:100%;background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;text-align:left;padding:16px;margin:0 0 10px;border-radius:14px;font-size:21px}
+html.mm45 .workshop #app .mmCars .mmCar:is(:hover,:focus-visible){border-color:#479dff!important;background:var(--card2)!important}
+html.mm45 .workshop #app .mmCar b{background:#ffda58;color:#111821!important;letter-spacing:.5px;font-size:16px;padding:6px 9px;text-align:center;min-width:106px;border-radius:5px;overflow-wrap:anywhere;max-width:150px}
+.mmCar span{display:grid;gap:5px;overflow-wrap:anywhere}
+.mmCar strong{font-size:16px}
+.mmCar small{color:var(--muted);font-size:13px;font-weight:450;line-height:1.5}
+.mm45 #vehicleReg{font-size:16px;margin-bottom:0}
+.mm45 #app .mmBackCars{margin-bottom:4px}
+@media(max-width:560px){
+html.mm45 .workshop #app .mmCars .mmCar{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px}
+.mmCar b{justify-self:start;grid-column:1;grid-row:1}
+.mmCar span{grid-column:1;grid-row:2}
+}}
